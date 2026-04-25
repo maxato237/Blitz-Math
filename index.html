@@ -124,67 +124,67 @@
   </div>
 
   <!-- ========== GAME SCREEN ========== -->
-  <div id="screen-game" class="screen game-screen-layout">
+  <div id="screen-game" class="screen">
+    <div class="flex flex-col items-center justify-between min-h-screen px-4 py-6">
 
-    <!-- HUD -->
-    <div class="game-hud">
-      <button class="hud-btn-quit" onclick="App.quitGame()"><i class="fa-solid fa-xmark"></i></button>
-      <div class="timer-display" id="game-timer">03:00</div>
-      <div style="display:flex;align-items:center;gap:8px;">
-        <button class="hud-btn-mute" id="mute-btn" onclick="App.toggleMute()"><i class="fa-solid fa-volume-high"></i></button>
+      <!-- HUD -->
+      <div class="w-full max-w-sm flex items-center justify-between">
+        <button class="hud-btn-quit" onclick="App.quitGame()"><i class="fa-solid fa-xmark"></i></button>
+        <div class="timer-display" id="game-timer">03:00</div>
         <div class="score-display" id="game-score">0</div>
       </div>
-    </div>
 
-    <!-- Combo bar -->
-    <div class="combo-area" id="combo-area">
-      <div class="combo-badge hidden" id="combo-badge">
-        <i class="fa-solid fa-fire"></i> ×<span id="combo-count">1</span>
+      <!-- Combo bar -->
+      <div class="combo-area" id="combo-area">
+        <div class="combo-badge hidden" id="combo-badge">
+          <i class="fa-solid fa-fire"></i> ×<span id="combo-count">1</span>
+        </div>
+        <div class="combo-bar-track">
+          <div class="combo-bar-fill" id="combo-bar-fill"></div>
+        </div>
       </div>
-      <div class="combo-bar-track">
-        <div class="combo-bar-fill" id="combo-bar-fill"></div>
+
+      <!-- Question card -->
+      <div class="question-card-wrap" id="card-wrap">
+        <div class="question-card" id="question-card">
+          <div class="question-cat-icon" id="q-cat-icon"><i class="fa-solid fa-plus"></i></div>
+          <div class="question-text" id="question-text">12 + 7</div>
+        </div>
+      </div>
+
+      <!-- Answer input -->
+      <div class="w-full max-w-sm flex flex-col items-center gap-3">
+        <div class="answer-display" id="answer-display">
+          <span id="answer-text">_</span>
+        </div>
+
+        <!-- Numpad -->
+        <div class="numpad">
+          <button class="num-btn" onclick="App.numInput('7')">7</button>
+          <button class="num-btn" onclick="App.numInput('8')">8</button>
+          <button class="num-btn" onclick="App.numInput('9')">9</button>
+          <button class="num-btn" onclick="App.numInput('4')">4</button>
+          <button class="num-btn" onclick="App.numInput('5')">5</button>
+          <button class="num-btn" onclick="App.numInput('6')">6</button>
+          <button class="num-btn" onclick="App.numInput('1')">1</button>
+          <button class="num-btn" onclick="App.numInput('2')">2</button>
+          <button class="num-btn" onclick="App.numInput('3')">3</button>
+          <button class="num-btn num-btn-neg" onclick="App.numInput('-')">+/-</button>
+          <button class="num-btn" onclick="App.numInput('0')">0</button>
+          <button class="num-btn num-btn-del" onclick="App.numDel()"><i class="fa-solid fa-delete-left"></i></button>
+        </div>
+
+        <!-- Validate + Skip -->
+        <div class="flex gap-3 w-full">
+          <button class="btn-skip" onclick="App.skipQuestion()">
+            <i class="fa-solid fa-forward-step"></i> Skip <span class="text-xs opacity-60">(-10)</span>
+          </button>
+          <button class="btn-validate" onclick="App.submitAnswer()">
+            <i class="fa-solid fa-check"></i> Valider
+          </button>
+        </div>
       </div>
     </div>
-
-    <!-- Question card -->
-    <div class="game-card-zone">
-      <div class="question-card" id="question-card">
-        <div class="question-cat-icon" id="q-cat-icon"><i class="fa-solid fa-plus"></i></div>
-        <div class="question-text" id="question-text">12 + 7</div>
-      </div>
-    </div>
-
-    <!-- Answer display -->
-    <div class="answer-display" id="answer-display">
-      <span id="answer-text">_</span>
-    </div>
-
-    <!-- Numpad -->
-    <div class="numpad">
-      <button class="num-btn" onclick="App.numInput('7')">7</button>
-      <button class="num-btn" onclick="App.numInput('8')">8</button>
-      <button class="num-btn" onclick="App.numInput('9')">9</button>
-      <button class="num-btn" onclick="App.numInput('4')">4</button>
-      <button class="num-btn" onclick="App.numInput('5')">5</button>
-      <button class="num-btn" onclick="App.numInput('6')">6</button>
-      <button class="num-btn" onclick="App.numInput('1')">1</button>
-      <button class="num-btn" onclick="App.numInput('2')">2</button>
-      <button class="num-btn" onclick="App.numInput('3')">3</button>
-      <button class="num-btn num-btn-neg" onclick="App.numInput('-')">+/-</button>
-      <button class="num-btn" onclick="App.numInput('0')">0</button>
-      <button class="num-btn num-btn-del" onclick="App.numDel()"><i class="fa-solid fa-delete-left"></i></button>
-    </div>
-
-    <!-- Validate + Skip -->
-    <div class="game-actions">
-      <button class="btn-skip" onclick="App.skipQuestion()">
-        <i class="fa-solid fa-forward-step"></i> Skip <span class="text-xs opacity-60">(-10)</span>
-      </button>
-      <button class="btn-validate" onclick="App.submitAnswer()">
-        <i class="fa-solid fa-check"></i> Valider
-      </button>
-    </div>
-
   </div>
 
   <!-- ========== RESULTS SCREEN ========== -->

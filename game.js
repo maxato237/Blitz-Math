@@ -258,7 +258,6 @@ const App = (() => {
     renderScore();
     renderCombo();
     nextQuestion();
-    startMusic();
 
     clearInterval(state.timerID);
     state.timerID = setInterval(tick, 1000);
@@ -386,7 +385,8 @@ const App = (() => {
   function endGame() {
     clearInterval(state.timerID);
     state.running = false;
-    stopMusic();
+
+    // Update profile
     state.profile.played++;
     state.profile.bestScore = Math.max(state.profile.bestScore, state.score);
     saveProfile();
@@ -427,7 +427,6 @@ const App = (() => {
     if (!confirm('Abandonner la partie ?')) return;
     clearInterval(state.timerID);
     state.running = false;
-    stopMusic();
     showScreen('menu');
   }
 
@@ -501,215 +500,39 @@ const App = (() => {
     setTimeout(() => el.remove(), 800);
   }
 
-  /* ══════════════════════════════════════════
-     AUDIO ENGINE — Musique procédurale + SFX
-  ══════════════════════════════════════════ */
-  let audioCtx   = null;
-  let masterGain = null;
-  let musicGain  = null;
-  let sfxGain    = null;
-  let musicLoop  = null;
-  let isMuted    = false;
-
+  /* ──────────────────────────────────────────
+     AUDIO (Web Audio API)
+  ────────────────────────────────────────── */
+  let audioCtx = null;
   function getAudioCtx() {
-    if (!audioCtx) {
-      audioCtx   = new (window.AudioContext || window.webkitAudioContext)();
-      masterGain = audioCtx.createGain();
-      masterGain.gain.value = 1;
-      masterGain.connect(audioCtx.destination);
-
-      musicGain = audioCtx.createGain();
-      musicGain.gain.value = 0.22;
-      musicGain.connect(masterGain);
-
-      sfxGain = audioCtx.createGain();
-      sfxGain.gain.value = 1;
-      sfxGain.connect(masterGain);
-
-      // Reverb léger
-      const convolver = audioCtx.createConvolver();
-      const len = audioCtx.sampleRate * 0.8;
-      const impulse = audioCtx.createBuffer(2, len, audioCtx.sampleRate);
-      for (let c = 0; c < 2; c++) {
-        const ch = impulse.getChannelData(c);
-        for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5);
-      }
-      convolver.buffer = impulse;
-      const reverbGain = audioCtx.createGain();
-      reverbGain.gain.value = 0.18;
-      musicGain.connect(convolver);
-      convolver.connect(reverbGain);
-      reverbGain.connect(masterGain);
-    }
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     return audioCtx;
   }
 
-  /* ── Synthé helper ── */
-  function makeOsc(ctx, type, freq, startT, stopT, gainVal, dest, rampEnd) {
-    const osc  = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, startT);
-    gain.gain.setValueAtTime(gainVal, startT);
-    if (rampEnd != null) gain.gain.exponentialRampToValueAtTime(0.0001, stopT);
-    osc.connect(gain);
-    gain.connect(dest);
-    osc.start(startT);
-    osc.stop(stopT + 0.01);
-  }
-
-  /* ── Gamme pentatonique mineure : A2 ── */
-  const SCALE = [
-    110.00, 130.81, 146.83, 164.81, 196.00, // A2 C3 D3 E3 G3
-    220.00, 261.63, 293.66, 329.63, 392.00, // A3 C4 D4 E4 G4
-    440.00, 523.25, 587.33, 659.25, 784.00, // A4 C5 D5 E5 G5
-  ];
-  const BASS_NOTES = [110.00, 130.81, 146.83, 164.81, 196.00]; // octave basse
-
-  function scheduleMusic(startTime) {
-    const ctx   = audioCtx;
-    const dest  = musicGain;
-    const BPM   = 128;
-    const STEP  = 60 / BPM;         // durée d'une noire
-    const BAR   = STEP * 4;         // mesure 4/4
-    const BARS  = 8;                // boucle 8 mesures
-    const total = BAR * BARS;
-    let t = startTime;
-
-    // ── Kick (kick synthé sur temps 1 et 3) ──
-    for (let bar = 0; bar < BARS; bar++) {
-      for (const beat of [0, 2]) {
-        const bt = t + bar * BAR + beat * STEP;
-        // sub kick
-        const kick = ctx.createOscillator();
-        const kg   = ctx.createGain();
-        kick.type = 'sine';
-        kick.frequency.setValueAtTime(160, bt);
-        kick.frequency.exponentialRampToValueAtTime(40, bt + 0.18);
-        kg.gain.setValueAtTime(0.55, bt);
-        kg.gain.exponentialRampToValueAtTime(0.0001, bt + 0.22);
-        kick.connect(kg); kg.connect(dest);
-        kick.start(bt); kick.stop(bt + 0.23);
-      }
-    }
-
-    // ── Hi-hat sur chaque croche ──
-    for (let step = 0; step < BARS * 8; step++) {
-      const ht = t + step * STEP * 0.5;
-      const buf  = ctx.createBuffer(1, 2048, ctx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < 2048; i++) data[i] = Math.random() * 2 - 1;
-      const src  = ctx.createBufferSource();
-      const hg   = ctx.createGain();
-      const hf   = ctx.createBiquadFilter();
-      hf.type = 'highpass'; hf.frequency.value = 7000;
-      src.buffer = buf;
-      const vel = step % 2 === 0 ? 0.06 : 0.025;
-      hg.gain.setValueAtTime(vel, ht);
-      hg.gain.exponentialRampToValueAtTime(0.0001, ht + 0.04);
-      src.connect(hf); hf.connect(hg); hg.connect(dest);
-      src.start(ht); src.stop(ht + 0.05);
-    }
-
-    // ── Basse (motif répété sur 2 mesures) ──
-    const bassPattern = [0, 0, 2, 0, 1, 1, 3, 0]; // index dans BASS_NOTES
-    for (let bar = 0; bar < BARS; bar++) {
-      for (let i = 0; i < 8; i++) {
-        const bt  = t + bar * BAR + i * STEP * 0.5;
-        const freq = BASS_NOTES[bassPattern[(bar * 8 + i) % bassPattern.length]];
-        makeOsc(ctx, 'sawtooth', freq, bt, bt + STEP * 0.45, 0.2, dest, true);
-        // renforcement sub
-        makeOsc(ctx, 'sine', freq * 0.5, bt, bt + STEP * 0.45, 0.12, dest, true);
-      }
-    }
-
-    // ── Arpège (voix lead : triangle doux) ──
-    const arpPat = [7, 9, 11, 9, 7, 5, 4, 5]; // index dans SCALE
-    for (let bar = 0; bar < BARS; bar++) {
-      for (let i = 0; i < 16; i++) {
-        const bt   = t + bar * BAR + i * STEP * 0.25;
-        const ni   = (bar * 16 + i) % arpPat.length;
-        const freq = SCALE[arpPat[ni]];
-        makeOsc(ctx, 'triangle', freq, bt, bt + STEP * 0.22, 0.09, dest, true);
-      }
-    }
-
-    // ── Pad (accord tenu, filtre lent) ──
-    const chordFreqs = [110, 146.83, 196, 261.63]; // Am sus2
-    for (const f of chordFreqs) {
-      const osc  = ctx.createOscillator();
-      const gain = ctx.createGain();
-      const filt = ctx.createBiquadFilter();
-      osc.type = 'sawtooth';
-      osc.frequency.value = f;
-      filt.type = 'lowpass';
-      filt.frequency.setValueAtTime(300, t);
-      filt.frequency.linearRampToValueAtTime(1200, t + total * 0.5);
-      filt.frequency.linearRampToValueAtTime(300, t + total);
-      gain.gain.setValueAtTime(0, t);
-      gain.gain.linearRampToValueAtTime(0.04, t + 0.3);
-      gain.gain.setValueAtTime(0.04, t + total - 0.3);
-      gain.gain.linearRampToValueAtTime(0, t + total);
-      osc.connect(filt); filt.connect(gain); gain.connect(dest);
-      osc.start(t); osc.stop(t + total + 0.1);
-    }
-
-    return total;
-  }
-
-  function startMusic() {
-    try {
-      const ctx = getAudioCtx();
-      if (ctx.state === 'suspended') ctx.resume();
-      stopMusic();
-
-      let nextStart = ctx.currentTime + 0.05;
-      function loop() {
-        const dur = scheduleMusic(nextStart);
-        nextStart += dur;
-        musicLoop = setTimeout(loop, (dur - 0.3) * 1000);
-      }
-      loop();
-    } catch (e) { console.warn('Music error:', e); }
-  }
-
-  function stopMusic() {
-    clearTimeout(musicLoop);
-    musicLoop = null;
-    // Fade out
-    if (musicGain) {
-      const ctx = audioCtx;
-      musicGain.gain.setValueAtTime(musicGain.gain.value, ctx.currentTime);
-      musicGain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.4);
-      setTimeout(() => { if (musicGain) musicGain.gain.value = 0.22; }, 500);
-    }
-  }
-
-  function toggleMute() {
-    isMuted = !isMuted;
-    if (masterGain) masterGain.gain.value = isMuted ? 0 : 1;
-    const btn = document.getElementById('mute-btn');
-    if (btn) btn.innerHTML = isMuted
-      ? '<i class="fa-solid fa-volume-xmark"></i>'
-      : '<i class="fa-solid fa-volume-high"></i>';
-  }
-
-  /* ── SFX ── */
   function playSound(type) {
     try {
       const ctx = getAudioCtx();
-      if (ctx.state === 'suspended') ctx.resume();
-      const dest = sfxGain;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
 
       if (type === 'good') {
-        // Accord montant joyeux
-        [[523, 0], [659, 0.07], [784, 0.14]].forEach(([freq, delay]) => {
-          makeOsc(ctx, 'triangle', freq, ctx.currentTime + delay, ctx.currentTime + delay + 0.25, 0.18, dest, true);
-        });
+        osc.frequency.setValueAtTime(523, ctx.currentTime);
+        osc.frequency.setValueAtTime(659, ctx.currentTime + 0.08);
+        osc.frequency.setValueAtTime(784, ctx.currentTime + 0.16);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.start(ctx.currentTime);
+        osc.stop(ctx.currentTime + 0.35);
       } else {
-        // Bzzzt descendant
-        makeOsc(ctx, 'sawtooth', 220, ctx.currentTime, ctx.currentTime + 0.18, 0.15, dest, true);
-        makeOsc(ctx, 'square',   110, ctx.currentTime + 0.05, ctx.currentTime + 0.22, 0.08, dest, true);
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(200, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(80, ctx.currentTime + 0.2);
+        gain.gain.setValueAtTime(0.1, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.start(ctx.currentTime);
+        osc.stop(ctx.currentTime + 0.25);
       }
     } catch {}
   }
@@ -964,7 +787,6 @@ const App = (() => {
     skipQuestion,
     deleteHistoryEntry,
     clearHistory,
-    toggleMute,
   };
 
 })();

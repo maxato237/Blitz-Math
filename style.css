@@ -22,10 +22,7 @@ body {
   background: var(--ocean);
   color: var(--text);
   font-family: 'Exo 2', sans-serif;
-  height: 100dvh;
-  overflow: hidden;
-  position: fixed;
-  width: 100%;
+  min-height: 100vh;
 }
 
 /* ========== SVG BACKGROUND ========== */
@@ -54,17 +51,7 @@ body {
   z-index: 10;
   display: none;
   overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
   transition: opacity 0.3s ease;
-}
-
-/* Game screen: no scroll, grid layout handled separately */
-#screen-game {
-  overflow: hidden;
-}
-
-#screen-game.active {
-  display: grid !important;
 }
 
 .screen.active {
@@ -305,116 +292,7 @@ body {
 }
 .cat-btn:hover:not(.active) { background: rgba(255,255,255,0.08); }
 
-/* ========== GAME SCREEN — FULL VIEWPORT NO SCROLL ========== */
-.game-screen-layout {
-  display: grid !important;
-  grid-template-rows: auto auto 1fr auto auto auto;
-  height: 100dvh;
-  height: 100svh; /* fallback */
-  overflow: hidden;
-  padding: 0;
-  align-items: stretch;
-  max-width: 480px;
-  margin: 0 auto;
-  width: 100%;
-  box-sizing: border-box;
-  gap: 0;
-}
-
-/* Row 1: HUD */
-.game-hud {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px 6px;
-  flex-shrink: 0;
-}
-
-/* Row 2: Combo bar */
-.game-screen-layout .combo-area {
-  padding: 0 16px;
-  flex-shrink: 0;
-  min-height: 20px;
-}
-
-/* Row 3: Question card — grows to fill available space */
-.game-card-zone {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px 16px;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.game-card-zone .question-card {
-  width: 100%;
-  padding: clamp(16px, 4vh, 36px) clamp(16px, 4vw, 30px);
-}
-
-.game-card-zone .question-text {
-  font-size: clamp(1.8rem, 8vw, 2.8rem);
-}
-
-/* Row 4: Answer display */
-.game-screen-layout .answer-display {
-  margin: 0 16px;
-  padding: 10px 16px;
-  min-height: 48px;
-  flex-shrink: 0;
-  font-size: clamp(1.3rem, 5vw, 1.8rem);
-}
-
-/* Row 5: Numpad */
-.game-screen-layout .numpad {
-  padding: 6px 16px;
-  flex-shrink: 0;
-  gap: 6px;
-}
-
-.game-screen-layout .num-btn {
-  aspect-ratio: unset;
-  height: clamp(44px, 10vw, 58px);
-  font-size: clamp(1rem, 4vw, 1.2rem);
-}
-
-/* Row 6: Actions */
-.game-actions {
-  display: flex;
-  gap: 10px;
-  padding: 6px 16px 12px;
-  flex-shrink: 0;
-}
-
-.game-actions .btn-skip {
-  padding: 12px 14px;
-  font-size: 0.85rem;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.game-actions .btn-validate {
-  flex: 1;
-  padding: 12px;
-}
-
 /* ========== HUD ========== */
-.hud-btn-mute {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: rgba(56,189,248,0.1);
-  border: 1px solid var(--border);
-  color: var(--accent);
-  font-size: 0.85rem;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s;
-}
-.hud-btn-mute:hover { background: rgba(56,189,248,0.2); }
-
 .hud-btn-quit {
   width: 42px;
   height: 42px;
